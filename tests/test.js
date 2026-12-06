@@ -100,8 +100,8 @@ if (typeof require !== "undefined") {
 /* --- TEST SUITE 1: Basic Parsing and Trimming --- */
 setSuite("Suite 1: Basic Parsing & Trimming");
 var envfile1 = "USER=testuser\n  SPACED_KEY=spaced_value  \nDOMAIN=example.org";
-var tokenizer1 = new Parser(envfile1);
-var env1 = tokenizer1.tokenize();
+var parser1 = new Parser(envfile1);
+var env1 = parser1.parse();
 assert(env1['USER'] === 'testuser', "Basic: USER should be \"testuser\"");
 assert(env1['SPACED_KEY'] === 'spaced_value', "Whitespace: Values should be trimmed");
 assert(env1['DOMAIN'] === 'example.org', "Basic: DOMAIN should be \"example.org\"");
@@ -109,8 +109,8 @@ assert(env1['DOMAIN'] === 'example.org', "Basic: DOMAIN should be \"example.org\
 /* --- TEST SUITE 2: Comments and Multiline Strings --- */
 setSuite("Suite 2: Comments & Multiline Strings");
 var envfile2 = "# Header comment line\nKEY1=value1\n# Second comment line\nKEY2=value2\nMULTILINE=\"line1\nline2\nline3\"";
-var tokenizer2 = new Parser(envfile2);
-var env2 = tokenizer2.tokenize();
+var parser2 = new Parser(envfile2);
+var env2 = parser2.parse();
 assert(env2['KEY1'] === 'value1', "Comments: Should parse KEY1 alongside comments");
 assert(env2['KEY2'] === 'value2', "Comments: Should parse KEY2 alongside comments");
 assert(env2['MULTILINE'] === "line1\nline2\nline3", "Multiline: Should parse strings enclosed in double quotes containing newlines");
@@ -118,9 +118,9 @@ assert(env2['MULTILINE'] === "line1\nline2\nline3", "Multiline: Should parse str
 /* --- TEST SUITE 3: Variable Interpolation --- */
 setSuite("Suite 3: Variable Interpolation");
 var envfile3 = "BASE_DIR=/var/www\nAPP_DIR=${BASE_DIR}/app\nHOST_VAR=${SYSTEM_USER}\nMISSING_VAR=${DOES_NOT_EXIST}";
-var tokenizer3 = new Parser(envfile3);
-tokenizer3.setEnvironmentalVariables({ "SYSTEM_USER": "admin" });
-var env3 = tokenizer3.tokenize();
+var parser3 = new Parser(envfile3);
+parser3.setEnvironmentalVariables({ "SYSTEM_USER": "admin" });
+var env3 = parser3.parse();
 assert(env3['BASE_DIR'] === '/var/www', "Interpolation: BASE_DIR should be \"/var/www\"");
 assert(env3['APP_DIR'] === '/var/www/app', "Interpolation: Should expand internally defined variables");
 assert(env3['HOST_VAR'] === 'admin', "Interpolation: Should expand variables from the host environment");
@@ -129,10 +129,10 @@ assert(env3['MISSING_VAR'] === 'DOES_NOT_EXIST', "Interpolation: Should return l
 /* --- TEST SUITE 4: Error Handling --- */
 setSuite("Suite 4: Missing Separator Error Handling");
 var envfile4 = "INVALID_LINE_WITHOUT_EQUALS";
-var tokenizer4 = new Parser(envfile4);
+var parser4 = new Parser(envfile4);
 var caughtError = false;
 try {
-  tokenizer4.tokenize();
+  parser4.parse();
 } catch (e) {
   caughtError = true;
 }
@@ -142,26 +142,26 @@ assert(caughtError === true, "Errors: Should throw an error for missing '=' sepa
 setSuite("Suite 5: Delimiters & Edge Cases");
 var envEquals = "DATABASE_URL=postgres://user:pass@localhost:5432/db?ssl=true&timeout=30\nEQUALS_DATA=a=b=c";
 var tokEquals = new Parser(envEquals);
-var resEquals = tokEquals.tokenize();
+var resEquals = tokEquals.parse();
 assert(resEquals['DATABASE_URL'] === 'postgres://user:pass@localhost:5432/db?ssl=true&timeout=30', "Delimiter: Should preserve subsequent '=' characters inside the value");
 assert(resEquals['EQUALS_DATA'] === 'a=b=c', "Delimiter: Should handle multiple assignment signs");
 
 var envVarNames = "_CONFIG_VAL_1=alpha\nAPP_PORT_8080=8080\n__INTERNAL__=true";
 var tokVarNames = new Parser(envVarNames);
-var resVarNames = tokVarNames.tokenize();
+var resVarNames = tokVarNames.parse();
 assert(resVarNames['_CONFIG_VAL_1'] === 'alpha', "Keys: Identifiers starting with underscore should be valid");
 assert(resVarNames['APP_PORT_8080'] === '8080', "Keys: Identifiers with internal numbers should be valid");
 assert(resVarNames['__INTERNAL__'] === 'true', "Keys: Identifiers with leading and trailing underscores should be valid");
 
 var envEmptyAndPadded = "EMPTY_VAL=\n  SPACED_KEY_NAME  =value";
 var tokEmptyAndPadded = new Parser(envEmptyAndPadded);
-var resEmptyAndPadded = tokEmptyAndPadded.tokenize();
+var resEmptyAndPadded = tokEmptyAndPadded.parse();
 assert(resEmptyAndPadded['EMPTY_VAL'] === '', "Values: Empty assignment should evaluate to empty string");
 assert(resEmptyAndPadded['SPACED_KEY_NAME'] === 'value', "Whitespace: Whitespace inside key tokens should be stripped");
 
 var envCRLF = "LINE_ONE=1\r\nLINE_TWO=2\r\nLINE_THREE=3\r\n";
 var tokCRLF = new Parser(envCRLF);
-var resCRLF = tokCRLF.tokenize();
+var resCRLF = tokCRLF.parse();
 assert(resCRLF['LINE_ONE'] === '1' && resCRLF['LINE_TWO'] === '2' && resCRLF['LINE_THREE'] === '3', "Newlines: Windows-style \\r\\n carriage returns must not leave trailing \\r on values");
 
 /* --- TEST SUITE 6: Advanced Error Handling --- */
@@ -169,7 +169,7 @@ setSuite("Suite 6: EOF & Syntax Error Handling");
 var envErrEOF = "INVALID_KEY_AT_EOF";
 var caughtErrEOF = false;
 try {
-  new Parser(envErrEOF).tokenize();
+  new Parser(envErrEOF).parse();
 } catch (e1) {
   caughtErrEOF = true;
 }
@@ -178,7 +178,7 @@ assert(caughtErrEOF === true, "Errors: Alphabetic token cut off at EOF without '
 var envErrCR = "ORPHAN_KEY\r\nNEXT_KEY=val";
 var caughtErrCR = false;
 try {
-  new Parser(envErrCR).tokenize();
+  new Parser(envErrCR).parse();
 } catch (e2) {
   caughtErrCR = true;
 }
@@ -187,7 +187,7 @@ assert(caughtErrCR === true, "Errors: Identifier followed by \\r before '=' must
 var envTrailingComments = "\n\n# Lonely comment\n   \n# Another isolated comment\n\n";
 var caughtErrTrailing = false;
 try {
-  new Parser(envTrailingComments).tokenize();
+  new Parser(envTrailingComments).parse();
 } catch (e3) {
   caughtErrTrailing = true;
 }
@@ -197,13 +197,13 @@ assert(caughtErrTrailing === false, "Edge Cases: File containing only blank line
 setSuite("Suite 7: Complex Interpolation & Precedence");
 var envMultiExpand = "PROT=https\nHOST=localhost\nPORT=3000\nAPI_URL=${PROT}://${HOST}:${PORT}/v1";
 var tokMultiExpand = new Parser(envMultiExpand);
-var resMultiExpand = tokMultiExpand.tokenize();
+var resMultiExpand = tokMultiExpand.parse();
 assert(resMultiExpand['API_URL'] === 'https://localhost:3000/v1', "Interpolation: Multiple expansions on a single line should concatenate cleanly");
 
 var envPrecedence = "SCOPE=local\nTARGET=${SCOPE}";
 var tokPrecedence = new Parser(envPrecedence);
 tokPrecedence.setEnvironmentalVariables({ "SCOPE": "system" });
-var resPrecedence = tokPrecedence.tokenize();
+var resPrecedence = tokPrecedence.parse();
 assert(resPrecedence['TARGET'] === 'local', "Interpolation: File-level definitions must take precedence over host environment variables");
 
 /* --- TEST SUITE 8: Large File & Throughput Test --- */
@@ -220,7 +220,7 @@ for (var i = 0; i < TOTAL_RECORDS; i += 1) {
 
 var largeFilePayload = largeFileLines.join("\n");
 var tokLarge = new Parser(largeFilePayload);
-var resLarge = tokLarge.tokenize();
+var resLarge = tokLarge.parse();
 
 var parsedCount = 0;
 for (var parsedKey in resLarge) {

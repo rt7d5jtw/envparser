@@ -75,7 +75,7 @@ try {
 var fs   = require('fs');
 var path = require('path');
 
-var EnvTokenizer = require('../lib/index.js')
+var EnvParser = require('../lib/index.js')
 
 /**
  * Synchronously reads the file through {readFileSync}
@@ -124,10 +124,10 @@ testrunner.test('Test .env parsing', function (t) {
     return;
   }
 
-  var tokenizer = new EnvTokenizer(buffer)
-  tokenizer.setEnvironmentalVariables(process.env);
+  var parser = new EnvParser(buffer)
+  parser.setEnvironmentalVariables(process.env);
 
-  var env = tokenizer.tokenize()
+  var env = parser.parse()
   //console.log('Config:', env)
 
   assert.ok(
@@ -150,10 +150,10 @@ testrunner.test('Test .env2 parsing', function (t) {
     return;
   }
 
-  var tokenizer = new EnvTokenizer(buffer)
-  tokenizer.setEnvironmentalVariables(process.env);
+  var parser = new EnvParser(buffer)
+  parser.setEnvironmentalVariables(process.env);
 
-  var env = tokenizer.tokenize()
+  var env = parser.parse()
   //console.log('Config =', env)
 
   assert.ok(
@@ -176,21 +176,21 @@ testrunner.test('Test .env3 parsing [MALFORMED ENV FILE TEST]', function (t) {
     return;
   }
 
-  var tokenizer = new EnvTokenizer(buffer)
-  tokenizer.setEnvironmentalVariables(process.env);
+  var parser = new EnvParser(buffer)
+  parser.setEnvironmentalVariables(process.env);
 
   var env = null;
   var caughtErr = null
   var threw = false;
 
   try {
-    env = tokenizer.tokenize()
+    env = parser.parse()
   } catch (err) {
     threw = true;
     caughtErr = err;
   }
 
-  assert.ok(threw === true, "Expected tokenizer to throw an error, but it did not.");
+  assert.ok(threw === true, "Expected parser to throw an error, but it did not.");
   if (threw) {
     var expectedMessage = "Invalid format: Missing '=' key-value pair separator in line!";
     var hasRightMessage = caughtErr.message === expectedMessage;
