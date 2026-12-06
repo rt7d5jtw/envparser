@@ -197,3 +197,27 @@ testrunner.test('Test .env3 parsing [MALFORMED ENV FILE TEST]', function (t) {
     assert.ok(hasRightMessage, "Threw an error, but it was an unexpected one: " + caughtErr.message);
   }
 })
+
+testrunner.test('Test .env4 parsing', function (t) {
+  var result = loadFile('tests/.env4');
+  var buffer = result.buffer
+  var err    = result.err
+
+  if (err) {
+    console.error('.env4 file could not be loaded for test', err)
+    return;
+  }
+
+  var parser = new EnvParser(buffer)
+  parser.setEnvironmentalVariables(process.env);
+
+  var env = null;
+  var caughtErr = null
+  var threw = false;
+
+  env = parser.parse()
+  assert.ok(
+    env['A'] === '1' &&
+    env['B'] === '2'
+  )
+})
