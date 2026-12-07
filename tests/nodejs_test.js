@@ -223,15 +223,6 @@ testrunner.test('Test .env4 parsing', function (t) {
 })
 
 testrunner.test('Test incomplete variable expansion', function (t) {
-  var result = loadFile('tests/.env4');
-  var buffer = result.buffer
-  var err    = result.err
-
-  if (err) {
-    console.error('.env4 file could not be loaded for test', err)
-    return;
-  }
-
   var buffer = "DOMAIN=example.org\nWEBSITE=www.${DOMAIN";
   var parser = new EnvParser(buffer)
   parser.setEnvironmentalVariables(process.env);
@@ -250,6 +241,31 @@ testrunner.test('Test incomplete variable expansion', function (t) {
   assert.ok(threw === true, "Expected parser to throw an error on incomplete variable expansion, but it did not.");
   if (threw) {
     var expectedMessage = "Incomplete variable expansion, missing closing closing curly bracket '}' !";
+    var hasRightMessage = caughtErr.message === expectedMessage;
+    assert.ok(hasRightMessage, "Threw an error, but it was an unexpected one: " + caughtErr.message);
+  }
+
+})
+
+testrunner.test('Test incomplete env var', function (t) {
+  var buffer = "A=\"unterminated";
+  var parser = new EnvParser(buffer)
+  parser.setEnvironmentalVariables(process.env);
+
+  var env = null;
+  var caughtErr = null
+  var threw = false;
+
+  try {
+    env = parser.parse()
+  } catch (err) {
+    threw = true;
+    caughtErr = err;
+  }
+
+  assert.ok(threw === true, "Expected parser to throw an error on missing closing quote, but it did not.");
+  if (threw) {
+    var expectedMessage = "Missing closing quote '\"' for the key A";
     var hasRightMessage = caughtErr.message === expectedMessage;
     assert.ok(hasRightMessage, "Threw an error, but it was an unexpected one: " + caughtErr.message);
   }
